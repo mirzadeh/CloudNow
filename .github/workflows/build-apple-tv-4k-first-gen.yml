@@ -32,7 +32,7 @@ jobs:
       - name: Verify and package the arm64 app
         run: |
           app="$RUNNER_TEMP/CloudNow.xcarchive/Products/Applications/CloudNow.app"
-          xcrun lipo -verify_arch arm64 "$app/CloudNow"
+          xcrun lipo "$app/CloudNow" -verify_arch arm64
           xcrun vtool -show-build "$app/CloudNow"
           test "$(plutil -extract MinimumOSVersion raw "$app/Info.plist")" = "26.2"
           mkdir -p "$RUNNER_TEMP/Payload"

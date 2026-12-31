@@ -1,0 +1,48 @@
+name: Apple TV 4K device build
+
+on:
+  push:
+    branches: [build-apple-tv-4k-first-gen]
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Build the unsigned tvOS archive
+        run: |
+          xcodebuild -version
+          xcodebuild archive \
+            -project CloudNow.xcodeproj \
+            -scheme CloudNow \
+            -configuration Release \
+            -destination "generic/platform=tvOS" \
+            -archivePath "$RUNNER_TEMP/CloudNow.xcarchive" \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+
+      - name: Verify and package the arm64 app
+        run: |
+          app="$RUNNER_TEMP/CloudNow.xcarchive/Products/Applications/CloudNow.app"
+          xcrun lipo -verify_arch arm64 "$app/CloudNow"
+          xcrun vtool -show-build "$app/CloudNow"
+          test "$(plutil -extract MinimumOSVersion raw "$app/Info.plist")" = "26.2"
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$app" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP"
+          zip -qr CloudNow.ipa Payload/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: CloudNow-tvOS-arm64-unsigned
+          path: ${{ runner.temp }}/CloudNow.ipa
+          if-no-files-found: error
+          retention-days: 14

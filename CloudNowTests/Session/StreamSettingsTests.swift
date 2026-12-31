@@ -24,7 +24,7 @@ struct StreamSettingsTests {
         #expect(settings.codec == .automatic)
         #expect(settings.codec.resolvedCodec == .h265)
         #expect(settings.colorPreference == .automatic)
-        #expect(settings.chromaFormat == .yuv444)
+        #expect(settings.chromaFormat == GFNVideoLimits.current.defaultChromaFormat)
         #expect(settings.keyboardLayout == StreamSettings.defaultKeyboardLayout)
         #expect(settings.gameLanguage == StreamSettings.automaticGameLanguage)
         #expect(settings.enableL4S)
@@ -53,55 +53,23 @@ struct StreamSettingsTests {
         #expect(settings.audioFormat == .automatic)
     }
 
-    @Test("First-generation Apple TV 4K limits restored stream settings")
+    @Test("First-generation Apple TV 4K caps resolution and defaults to 4:2:0")
     func firstGeneration4K() {
         let limits = GFNVideoLimits(model: "AppleTV6,2")
-        var settings = StreamSettings()
-        settings.resolution = "5120x2880"
-        settings.fps = 120
-        settings.codec = .av1
-        settings.chromaFormat = .yuv444
 
-        limits.apply(to: &settings)
-
-        #expect(settings.resolution == "1920x1080")
-        #expect(settings.fps == 60)
-        #expect(settings.codec.resolvedCodec == .h265)
-        #expect(settings.effectiveChromaFormat == .yuv420)
-        #expect(limits.codecs == [.automatic, .h264, .h265])
-        #expect(limits.maximumFrameRate(display: 50) == 50)
+        #expect(limits.defaultChromaFormat == .yuv420)
+        #expect(limits.normalizedResolution("3840x2160") == "3840x2160")
+        #expect(limits.normalizedResolution("5120x2880") == "1920x1080")
         #expect(!limits.supportsResolution("4096x2160"))
         #expect(!limits.supportsResolution("3840x2161"))
     }
 
-    @Test("First-generation Apple TV 4K retains compatible settings", arguments: [VideoCodec.h264, .h265])
-    func compatibleFirstGeneration4K(codec: VideoCodec) {
-        let limits = GFNVideoLimits(model: "AppleTV6,2")
-        var settings = StreamSettings()
-        settings.resolution = "3840x2160"
-        settings.fps = 60
-        settings.codec = codec
-        settings.chromaFormat = .yuv420
-        let original = settings
-
-        limits.apply(to: &settings)
-
-        #expect(settings == original)
-    }
-
-    @Test("Other Apple TV models keep their selected stream settings")
+    @Test("Other Apple TV models retain 5K and the original chroma default")
     func otherModels() {
         let limits = GFNVideoLimits(model: "AppleTV11,1")
-        var settings = StreamSettings()
-        settings.codec = .av1
-        settings.resolution = "5120x2880"
-        let original = settings
 
-        limits.apply(to: &settings)
-
-        #expect(settings == original)
-        #expect(limits.codecs == VideoCodec.allCases)
-        #expect(limits.supportsResolution("5120x2880"))
+        #expect(limits.defaultChromaFormat == .yuv444)
+        #expect(limits.normalizedResolution("5120x2880") == "5120x2880")
     }
 
     @Test("Maximum bitrate is clamped to the selectable ceiling")
@@ -219,7 +187,7 @@ struct StreamSettingsTests {
         var settings = StreamSettings()
         settings.codec = codec
 
-        let decoded = try JSONDecoder().decode(StreamSettings.self, from: JSONEncoder().encode(settings))
+        let decoded = try JSONDecoder().decode(StreamSettings.self, from: JSONEncoder().encode(settings)).normalizedForClient
 
         #expect(decoded.codec == codec)
         #expect(decoded.codec.resolvedCodec == resolvedCodec)
@@ -230,7 +198,7 @@ struct StreamSettingsTests {
         var settings = StreamSettings()
         settings.chromaFormat = format
 
-        let decoded = try JSONDecoder().decode(StreamSettings.self, from: JSONEncoder().encode(settings))
+        let decoded = try JSONDecoder().decode(StreamSettings.self, from: JSONEncoder().encode(settings)).normalizedForClient
 
         #expect(decoded.chromaFormat == format)
         #expect(decoded.effectiveChromaFormat == format)

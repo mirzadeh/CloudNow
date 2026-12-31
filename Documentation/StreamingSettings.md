@@ -110,17 +110,15 @@ and simulator tests alone cannot establish the benefit on a real display.
 
 ### Stream quality
 
-On Apple TV 4K (1st generation), CloudNow limits GeForce NOW requests to
-3840×2160 at 60 fps and uses 4:2:0 chroma automatically. The settings screen
-hides the chroma picker, AV1, and resolutions above 4K. Saved AV1 selections
-switch to Automatic (H265), and oversized resolutions fall back to 1920×1080
-before membership checks.
+On Apple TV 4K (1st generation), GeForce NOW requests are limited to
+3840×2160. Larger saved resolutions fall back to 1920×1080. New settings
+default to 4:2:0 chroma, with experimental 4:4:4 available for H265.
 
 | Setting | Default | Options and eligibility | Effect |
 |---|---|---|---|
 | Resolution | 1920x1080 | After entitlement data loads, the common HD, Full HD, 2K, 4K, and 5K choices remain visible. Choices not included in the current membership are unavailable and explain that an account upgrade or different resolution is required. Account-specific resolutions outside that common list are also shown when entitled. Before entitlement data is available, CloudNow offers 1280x720 and 1920x1080. | Sets the requested stream size. The service can deliver a different size. |
 | Frame Rate | 60 fps | The page shows the 30 and 60 fps baselines plus frame rates reported anywhere in the account entitlements. Each choice is evaluated for the selected resolution and current Apple TV output refresh rate. See [Frame-rate eligibility](#frame-rate-eligibility). | Sets the requested frame rate. Delivered FPS can be lower. |
-| Codec | Automatic | Automatic, H264, H265, and AV1 are available on Apple TV 4K (2nd generation and later). The first generation offers Automatic, H264, and H265. | Automatic requests H265. Selecting AV1 uses hardware decoding when available, otherwise software. H265 is required for the current 10-bit and HDR path. |
+| Codec | Automatic | Automatic, H264, H265, and AV1 are always selectable. The picker does not hide codecs based on account or device checks. | Automatic requests H265. Selecting AV1 uses hardware decoding when available, otherwise software. H265 is required for the current 10-bit and HDR path. |
 | Color Mode | Automatic | Automatic, Prefer HDR, Prefer 10-bit SDR, and Compatibility SDR are always selectable. Actual requests are capability checked. | Controls the preferred color request and safe fallback. See [Codec, color, and HDR](#codec-color-and-hdr). |
 | Chroma Sampling | 4:4:4 | 4:2:0 and experimental 4:4:4. The 4:4:4 option requires H265 and Ultimate; Apple TV compatibility depends on the device and format; see the physical test noted in [GFN media limitations](GeForceNOW.md). Other codecs show and request 4:2:0 while preserving the H265 preference. | Requests chroma sampling for new sessions. The HUD reports decoded buffer sampling, which may differ. See [GFN media limitations](GeForceNOW.md). |
 | Audio Format | Automatic | Automatic, Stereo, 5.1 Surround, and 7.1 Surround are always selectable. 7.1 requires GeForce NOW Ultimate, a supporting game, and compatible audio equipment. | Automatic remains capped at 5.1, requested when the system maximum output-channel count is at least six. This is a heuristic rather than a reliable sink-capability check. Manual 7.1 requests eight channels; the server can negotiate fewer, and tvOS can downmix. |

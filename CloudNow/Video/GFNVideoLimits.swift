@@ -1,8 +1,7 @@
 import Darwin
 import Foundation
 
-/// The A10X supports HEVC Main and Main10 up to 2160p60. Keep its stream
-/// requests within that envelope, including settings restored from other devices.
+/// The A10X supports HEVC Main and Main10 up to 2160p.
 nonisolated struct GFNVideoLimits: Sendable {
     static let current: Self = {
         var info = utsname()
@@ -15,12 +14,12 @@ nonisolated struct GFNVideoLimits: Sendable {
 
     let model: String
 
-    var isFirstGeneration4K: Bool {
+    private var isFirstGeneration4K: Bool {
         model == "AppleTV6,2"
     }
 
-    var codecs: [VideoCodec] {
-        VideoCodec.allCases.filter { !isFirstGeneration4K || $0 != .av1 }
+    var defaultChromaFormat: ChromaFormat {
+        isFirstGeneration4K ? .yuv420 : .yuv444
     }
 
     func supportsResolution(_ resolution: String) -> Bool {
@@ -32,19 +31,7 @@ nonisolated struct GFNVideoLimits: Sendable {
         return (1 ... 3840).contains(width) && (1 ... 2160).contains(height)
     }
 
-    func maximumFrameRate(display: Int) -> Int {
-        isFirstGeneration4K ? min(display, 60) : display
-    }
-
-    func apply(to settings: inout StreamSettings) {
-        guard isFirstGeneration4K else { return }
-        if !supportsResolution(settings.resolution) {
-            settings.resolution = "1920x1080"
-        }
-        settings.fps = maximumFrameRate(display: settings.fps)
-        if settings.codec == .av1 {
-            settings.codec = .automatic
-        }
-        settings.chromaFormat = .yuv420
+    func normalizedResolution(_ resolution: String) -> String {
+        supportsResolution(resolution) ? resolution : "1920x1080"
     }
 }

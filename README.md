@@ -124,7 +124,8 @@ compatibility and protocol details.
 
 ## Requirements
 
-- Apple TV 4K (2nd generation or later) running tvOS 26.2 or newer.
+- Apple TV 4K running tvOS 26.2 or newer. First-generation support in this
+  fork requires physical device validation.
 - A supported cloud gaming account for the selected provider.
 - Account, plan, title, region, and service eligibility for the requested stream.
 - Xcode 26.2 or newer for source builds.

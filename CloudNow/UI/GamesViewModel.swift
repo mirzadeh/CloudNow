@@ -208,7 +208,7 @@ class GamesViewModel {
         }
     }
 
-    var streamSettings: StreamSettings = .init()
+    var streamSettings = StreamSettings().normalizedForClient
     var subscription: SubscriptionInfo?
     /// Session the user left without ending — available to resume for ~2 minutes.
     var resumableSession: ResumableSession?
@@ -382,7 +382,8 @@ class GamesViewModel {
         guard let resos = subscription?.entitledResolutions, !resos.isEmpty else {
             return ["1280x720", "1920x1080"]
         }
-        let unique = Array(Set(resos.map(\.resolutionLabel)))
+        let unique = Set(resos.map(\.resolutionLabel)).filter(GFNVideoLimits.current.supportsResolution)
+        guard !unique.isEmpty else { return ["1280x720", "1920x1080"] }
         return unique.sorted {
             let lw = Int($0.split(separator: "x").first ?? "") ?? 0
             let rw = Int($1.split(separator: "x").first ?? "") ?? 0
@@ -408,9 +409,10 @@ class GamesViewModel {
     }
 
     var maximumDisplayFramesPerSecond: Int {
-        UIApplication.shared.connectedScenes
+        let display = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .first?.screen.maximumFramesPerSecond ?? 60
+        return GFNVideoLimits.current.maximumFrameRate(display: display)
     }
 
     // MARK: Computed — Games
@@ -513,9 +515,8 @@ class GamesViewModel {
             guard isCurrent(identity) else { return }
         }
 
-        // tvOS currently caps at 60 Hz; clamp any saved value to the screen maximum.
-        // If Apple raises the cap in a future tvOS release this will automatically unlock.
-        let screenMax = (UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.screen.maximumFramesPerSecond) ?? 60
+        // Respect the lower of the display and device limits when restoring saved settings.
+        let screenMax = maximumDisplayFramesPerSecond
         if streamSettings.fps > screenMax {
             streamSettings.fps = screenMax
         }

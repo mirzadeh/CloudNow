@@ -53,6 +53,57 @@ struct StreamSettingsTests {
         #expect(settings.audioFormat == .automatic)
     }
 
+    @Test("First-generation Apple TV 4K limits restored stream settings")
+    func firstGeneration4K() {
+        let limits = GFNVideoLimits(model: "AppleTV6,2")
+        var settings = StreamSettings()
+        settings.resolution = "5120x2880"
+        settings.fps = 120
+        settings.codec = .av1
+        settings.chromaFormat = .yuv444
+
+        limits.apply(to: &settings)
+
+        #expect(settings.resolution == "1920x1080")
+        #expect(settings.fps == 60)
+        #expect(settings.codec.resolvedCodec == .h265)
+        #expect(settings.effectiveChromaFormat == .yuv420)
+        #expect(limits.codecs == [.automatic, .h264, .h265])
+        #expect(limits.maximumFrameRate(display: 50) == 50)
+        #expect(!limits.supportsResolution("4096x2160"))
+        #expect(!limits.supportsResolution("3840x2161"))
+    }
+
+    @Test("First-generation Apple TV 4K retains compatible settings", arguments: [VideoCodec.h264, .h265])
+    func compatibleFirstGeneration4K(codec: VideoCodec) {
+        let limits = GFNVideoLimits(model: "AppleTV6,2")
+        var settings = StreamSettings()
+        settings.resolution = "3840x2160"
+        settings.fps = 60
+        settings.codec = codec
+        settings.chromaFormat = .yuv420
+        let original = settings
+
+        limits.apply(to: &settings)
+
+        #expect(settings == original)
+    }
+
+    @Test("Other Apple TV models keep their selected stream settings")
+    func otherModels() {
+        let limits = GFNVideoLimits(model: "AppleTV11,1")
+        var settings = StreamSettings()
+        settings.codec = .av1
+        settings.resolution = "5120x2880"
+        let original = settings
+
+        limits.apply(to: &settings)
+
+        #expect(settings == original)
+        #expect(limits.codecs == VideoCodec.allCases)
+        #expect(limits.supportsResolution("5120x2880"))
+    }
+
     @Test("Maximum bitrate is clamped to the selectable ceiling")
     func maximumBitrateClamping() {
         var settings = StreamSettings()

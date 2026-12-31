@@ -114,6 +114,7 @@ nonisolated struct StreamSettings: Codable, Equatable {
 
     var normalizedForClient: StreamSettings {
         var normalized = self
+        GFNVideoLimits.current.apply(to: &normalized)
         #if !DEBUG
             // Developer diagnostics are unavailable in Release builds. Ignore persisted
             // values that may have been saved by a Debug build.

@@ -29,7 +29,7 @@ nonisolated struct StreamSettings: Codable, Equatable {
 
     var codec: VideoCodec = .automatic
     var colorPreference: ColorModePreference = .automatic
-    var chromaFormat: ChromaFormat = .yuv444
+    var chromaFormat = GFNVideoLimits.current.defaultChromaFormat
     var keyboardLayout: String = Self.defaultKeyboardLayout
     var gameLanguage: String = Self.defaultGameLanguage
     var enableL4S: Bool = true
@@ -114,7 +114,7 @@ nonisolated struct StreamSettings: Codable, Equatable {
 
     var normalizedForClient: StreamSettings {
         var normalized = self
-        GFNVideoLimits.current.apply(to: &normalized)
+        normalized.resolution = GFNVideoLimits.current.normalizedResolution(resolution)
         #if !DEBUG
             // Developer diagnostics are unavailable in Release builds. Ignore persisted
             // values that may have been saved by a Debug build.

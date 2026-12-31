@@ -208,7 +208,7 @@ class GamesViewModel {
         }
     }
 
-    var streamSettings = StreamSettings().normalizedForClient
+    var streamSettings: StreamSettings = .init()
     var subscription: SubscriptionInfo?
     /// Session the user left without ending — available to resume for ~2 minutes.
     var resumableSession: ResumableSession?
@@ -409,10 +409,9 @@ class GamesViewModel {
     }
 
     var maximumDisplayFramesPerSecond: Int {
-        let display = UIApplication.shared.connectedScenes
+        UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .first?.screen.maximumFramesPerSecond ?? 60
-        return GFNVideoLimits.current.maximumFrameRate(display: display)
     }
 
     // MARK: Computed — Games
@@ -515,8 +514,9 @@ class GamesViewModel {
             guard isCurrent(identity) else { return }
         }
 
-        // Respect the lower of the display and device limits when restoring saved settings.
-        let screenMax = maximumDisplayFramesPerSecond
+        // tvOS currently caps at 60 Hz; clamp any saved value to the screen maximum.
+        // If Apple raises the cap in a future tvOS release this will automatically unlock.
+        let screenMax = (UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.screen.maximumFramesPerSecond) ?? 60
         if streamSettings.fps > screenMax {
             streamSettings.fps = screenMax
         }

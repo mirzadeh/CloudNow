@@ -924,7 +924,7 @@ struct SettingsView: View {
                         L10n.text("codec"),
                         selection: $vm.streamSettings.codec,
                         accessibilityIdentifier: "settings.stream-quality.codec",
-                        options: GFNVideoLimits.current.codecs.map {
+                        options: VideoCodec.allCases.map {
                             CloudNowSettingOption(
                                 value: $0,
                                 title: $0.label,
@@ -950,29 +950,27 @@ struct SettingsView: View {
                         }
                     )
 
-                    if !GFNVideoLimits.current.isFirstGeneration4K {
-                        CloudNowSettingSelectionRow(
-                            L10n.text("chroma_sampling"),
-                            description: L10n.text("chroma_sampling_description"),
-                            selection: Binding(
-                                get: { vm.streamSettings.effectiveChromaFormat },
-                                set: { vm.streamSettings.chromaFormat = $0 }
-                            ),
-                            accessibilityIdentifier: "settings.stream-quality.chroma-sampling",
-                            options: ChromaFormat.allCases.map {
-                                CloudNowSettingOption(
-                                    value: $0,
-                                    title: $0.label,
-                                    accessibilityIdentifier: $0.rawValue,
-                                    unavailability: $0 == .yuv444 && vm.streamSettings.codec.resolvedCodec != .h265
-                                        ? CloudNowSettingUnavailability(
-                                            reason: L10n.text("chroma_sampling_requires_h265")
-                                        )
-                                        : nil
-                                )
-                            }
-                        )
-                    }
+                    CloudNowSettingSelectionRow(
+                        L10n.text("chroma_sampling"),
+                        description: L10n.text("chroma_sampling_description"),
+                        selection: Binding(
+                            get: { vm.streamSettings.effectiveChromaFormat },
+                            set: { vm.streamSettings.chromaFormat = $0 }
+                        ),
+                        accessibilityIdentifier: "settings.stream-quality.chroma-sampling",
+                        options: ChromaFormat.allCases.map {
+                            CloudNowSettingOption(
+                                value: $0,
+                                title: $0.label,
+                                accessibilityIdentifier: $0.rawValue,
+                                unavailability: $0 == .yuv444 && vm.streamSettings.codec.resolvedCodec != .h265
+                                    ? CloudNowSettingUnavailability(
+                                        reason: L10n.text("chroma_sampling_requires_h265")
+                                    )
+                                    : nil
+                            )
+                        }
+                    )
 
                     CloudNowSettingSelectionRow(
                         L10n.text("audio_format"),
